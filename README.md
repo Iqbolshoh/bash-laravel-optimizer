@@ -23,43 +23,52 @@ An interactive **Bash script** that prepares a Laravel project in one run: it ch
 ## ✨ Features
 
 - 🔍 **System check** – detects PHP, Composer, Node.js, npm/Yarn and the Laravel `artisan` file
-- 🧠 **Project analysis** – reads the Laravel version from `php artisan --version` and creates `.env` from `.env.example` when it is missing
+- 📦 **Composer first** – clears the Composer cache and installs dependencies with an optimized autoloader, so a fresh clone without `vendor/` works
+- 🧠 **Project analysis** – reads the Laravel version, creates `.env` from `.env.example` and generates `APP_KEY` when it is empty
 - 🧹 **Laravel optimization** – `optimize:clear`, `config:cache`, `route:cache`, `view:cache`, storage permissions and log truncation
-- 📦 **Composer step** – clears the Composer cache, installs dependencies with an optimized autoloader
-- 🎨 **Frontend step** – installs npm (or Yarn) packages and runs the production build
-- 🗄️ **Database step** – checks the connection and asks before migrating and seeding
-- ▶️ **Dev server** – offers to start `php artisan serve` on `127.0.0.1:8000`
-- 🎬 **Animated CLI** – spinner, expanding arrow, bouncing ball, star animation and a 50-cell progress bar
-- ⏱️ **Timing** – prints the total run time at the end
+- 🎨 **Frontend step** – `npm ci` (or `npm install` / `yarn install`) and the `build` script (Vite) or `prod` script (Laravel Mix)
+- 🗄️ **Safe database step** – asks before running **pending** migrations (`migrate`, never `migrate:fresh`) and before seeding
+- ▶️ **Dev server** – checks the port first and offers to start `php artisan serve` (port set with `PORT`, default 8000)
+- ✅ **Honest results** – every command's real exit code decides ✓ or ✘; output goes to a log file shown on failure
+- 🎬 **Animated CLI** – spinner, expanding arrow, bouncing ball, star animation and a progress bar after each section
+- ⏱️ **Timing** – total run time, or a clear "stopped" / "finished with N failed step(s)" summary
 
 ## 📸 Screenshots
 
-All screenshots are real runs of `optimizer.sh` (v4.2) against a throwaway Laravel 13 app, rendered in a terminal emulator.
+All screenshots are real runs of `optimizer.sh` (v4.3) against a throwaway Laravel 13 app, rendered in a terminal emulator.
 
-| System validation | Laravel optimization (in progress) |
+| System validation | Composer step (in progress) |
 |---|---|
-| ![System validation](screenshots/01-system-validation.webp) | ![Laravel optimization](screenshots/02-laravel-optimization.webp) |
+| ![System validation](screenshots/01-system-validation.webp) | ![Composer step](screenshots/02-composer-optimization.webp) |
 
-| Composer step (in progress) | Database prompts |
+| Laravel optimization (in progress) | Database prompts |
 |---|---|
-| ![Composer step](screenshots/03-composer-optimization.webp) | ![Database prompts](screenshots/04-database-prompts.webp) |
+| ![Laravel optimization](screenshots/03-laravel-optimization.webp) | ![Database prompts](screenshots/04-database-prompts.webp) |
 
 | Full run | Compact 80×24 terminal |
 |---|---|
 | ![Full run](screenshots/05-full-run.webp) | ![Compact terminal](screenshots/06-compact-terminal.webp) |
 
-| Error: not a Laravel folder | Error: fresh clone without `vendor/` |
+| Error: not a Laravel folder | Fresh clone (no `vendor/`, no `.env`) |
 |---|---|
-| ![Not a Laravel folder](screenshots/07-error-not-laravel.webp) | ![Fresh clone](screenshots/08-error-fresh-clone.webp) |
+| ![Not a Laravel folder](screenshots/07-error-not-laravel.webp) | ![Fresh clone setup](screenshots/08-fresh-clone-setup.webp) |
+
+| A failing frontend build is reported | Dev server on a custom port |
+|---|---|
+| ![Failed build](screenshots/09-failed-build.webp) | ![Dev server](screenshots/10-dev-server.webp) |
+
+| Port already in use | Existing data is kept after migrating |
+|---|---|
+| ![Port in use](screenshots/11-port-in-use.webp) | ![Data kept](screenshots/12-data-kept.webp) |
 
 ## 🚀 Getting Started
 
 ### ✅ Requirements
 
-- 🐧 Linux or WSL with Bash and GNU `grep` (the script uses `grep -P`)
+- 🐧 Linux or WSL with Bash (tested on Ubuntu; macOS is untested)
 - 🐘 PHP and Composer
 - 🟩 Node.js with npm or Yarn (optional, only for the frontend step)
-- 📁 A Laravel project with its `vendor/` folder already installed
+- 📁 A Laravel project (a fresh clone is fine, the script runs `composer install` first)
 
 ### ▶️ Run it
 
@@ -70,25 +79,27 @@ chmod +x optimizer.sh
 ./optimizer.sh
 ```
 
-> ⚠️ Try it on a copy of your project first. Read the notes in the next section before answering **y** to the database question.
+### ⚙️ Options (environment variables)
+
+| Variable | Default | Effect |
+|---|---|---|
+| `PORT` | `8000` | Port for `php artisan serve`, e.g. `PORT=8080 ./optimizer.sh` |
+| `COMPOSER_NO_DEV` | unset | `COMPOSER_NO_DEV=1 ./optimizer.sh` installs without `require-dev` (production); seeders that use factories need the dev packages |
+| `TMPDIR` | `/tmp` | Folder for the `bash-laravel-optimizer-*.log` file with every command's output |
+
+> 💡 The script truncates `storage/logs/*.log` and caches config/routes/views. After changing `.env`, run it again or `php artisan config:clear`.
 
 ## 🧭 What the Script Does
 
 | # | Step | Commands |
 |---|---|---|
-| 1 | 🔍 System validation | `php -v`, `composer --version`, `node -v`, `npm -v` / `yarn -v`, checks for `artisan` |
-| 2 | 🧠 Project analysis | `php artisan --version`, copies `.env.example` → `.env` if needed |
-| 3 | 🧹 Laravel optimization | `optimize:clear`, `config:cache`, `route:cache`, `view:cache`, `chmod -R 775 storage bootstrap/cache`, empties `storage/logs/*.log` |
-| 4 | 📦 Composer | `composer clear-cache`, `composer install --optimize-autoloader --no-dev`, `composer dump-autoload -o` |
-| 5 | 🎨 Frontend | `npm ci` + `npm run prod` (or `yarn install` + `yarn prod`) |
-| 6 | 🗄️ Database | `php artisan db:monitor`, then on **y**: `migrate:fresh --force`, then on **y**: `db:seed --force` |
-| 7 | ▶️ Dev server | `php artisan serve --host=127.0.0.1 --port=8000` in the background |
-
-📝 Notes on the current version (v4.2):
-
-- The database question runs `migrate:fresh`, which **drops every table** before migrating.
-- Command output is hidden and each step prints ✓ even if the command failed (for example, new Laravel apps have a `build` script, not `prod`).
-- The Laravel version is read before Composer runs, so a fresh clone without `vendor/` stops with an error.
+| 1 | 🔍 System validation | PHP / Composer / Node.js / npm or Yarn versions, checks for `artisan` and `composer.json` |
+| 2 | 📦 Composer | `composer clear-cache`, `composer install --optimize-autoloader`, `composer dump-autoload -o` |
+| 3 | 🧠 Project analysis | `php artisan --version`, copies `.env.example` → `.env` if needed, `php artisan key:generate` if `APP_KEY` is empty |
+| 4 | 🧹 Laravel optimization | `optimize:clear`, `config:cache`, `route:cache`, `view:cache`, `chmod -R 775 storage bootstrap/cache`, empties `storage/logs/*.log` |
+| 5 | 🎨 Frontend | `npm ci` (with a lockfile) or `npm install` / `yarn install`, then `run build` or `run prod` |
+| 6 | 🗄️ Database | `php artisan db:monitor`, then on **y**: `migrate --force`, then on **y**: `db:seed --force` |
+| 7 | ▶️ Dev server | port check with `ss`/`netstat`, then on **Y**: `php artisan serve --host=127.0.0.1 --port=$PORT` in the background |
 
 ## 🗂 Structure
 
@@ -106,12 +117,15 @@ Main functions in `optimizer.sh`:
 | Function | Role |
 |---|---|
 | `print_header`, `print_message`, `update_progress` | Banner, coloured messages and the progress bar |
+| `run_step` | Runs a command, logs its output and prints ✓ or ✘ from its exit code |
+| `has_npm_script`, `port_in_use` | Helpers for the frontend and server steps |
 | `spinner`, `expanding_arrow`, `bouncing_ball`, `star_animation` | Terminal animations |
 | `validate_requirements` | Tool and project checks |
-| `detect_laravel_version` | Laravel version + `.env` |
-| `optimize_laravel`, `optimize_composer`, `build_frontend` | Cache, dependency and build steps |
+| `optimize_composer` | Composer cache, install and autoloader (runs before any `artisan` call) |
+| `detect_laravel_version` | Laravel version, `.env` and `APP_KEY` |
+| `optimize_laravel`, `build_frontend` | Cache and build steps |
 | `handle_database`, `start_development_server` | Database prompts and `artisan serve` |
-| `display_final_message` | Total time and goodbye message |
+| `display_final_message` | Total time and the real outcome of the run |
 
 ## 🛠 Tech Stack
 
@@ -128,7 +142,7 @@ Contributions are welcome:
 3. 💾 Commit your changes: `git commit -m "feat: my idea"`
 4. 📤 Push and open a Pull Request
 
-Ideas: a `--yes` non-interactive mode, a configurable port, macOS support without `grep -P`.
+Ideas: a `--yes` non-interactive mode, a `--dry-run` flag, an option to keep log files.
 
 ## 📄 License
 
