@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 🚀 Laravel Optimizer Pro
+# 🚀 Bash Laravel Optimizer
 # Version: 4.2
 # Purpose: Supercharge Laravel projects with rich animations and optimizations
 # Author: Iqbolshoh
@@ -18,7 +18,7 @@ PURPLE='\033[0;35m'
 NC='\033[0m'
 
 # Global Variables
-SCRIPT_NAME="Laravel Optimizer Pro"
+SCRIPT_NAME="Bash Laravel Optimizer"
 VERSION=""4.2
 LARAVEL_VERSION=""
 START_TIME=$(date +%s)
@@ -38,12 +38,13 @@ STAR_FRAMES=("✧" "✦" "✶" "✷" "✸" "✹" "✺" "✻")
 print_header() {
     clear
     echo -e "${PURPLE}"
-    echo -e "  _                          _   _           _       _             "
-    echo -e " | |    __ _ _   _ _ __ ___ | | | |_ __   __| | __ _| |_ ___  _ __ "
-    echo -e " | |   / _\` | | | | '_ \` _ \| | | | '_ \ / _\` |/ _\` | __/ _ \| '__|"
-    echo -e " | |__| (_| | |_| | | | | | | |_| | |_) | (_| | (_| | || (_) | |   "
-    echo -e " |_____\__,_|\__,_|_| |_| |_|\___/| .__/ \__,_|\__,_|\__\___/|_|   "
-    echo -e "                                  |_|                              "
+    cat <<'BANNER'
+  _                          _    ___       _   _       _
+ | |   __ _ _ _ __ ___ _____| |  / _ \ _ __| |_(_)_ __ (_)______ _ _
+ | |__/ _` | '_/ _` \ V / -_) | | (_) | '_ \  _| | '  \| |_ / -_) '_|
+ |____\__,_|_| \__,_|\_/\___|_|  \___/| .__/\__|_|_|_|_|_/__\___|_|
+                                      |_|
+BANNER
     echo -e "${NC}"
     echo -e "${BLUE}🚀 $SCRIPT_NAME v$VERSION 🚀${NC}"
     echo -e "${CYAN}Optimizing your Laravel project with cinematic experience...${NC}\n"
